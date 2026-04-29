@@ -2,7 +2,6 @@ const fs = require('fs')
 const path = require('path')
 const zlib = require('zlib')
 const rollup = require('rollup')
-const uglify = require('uglify-js')
 
 if (!fs.existsSync('dist')) {
     fs.mkdirSync('dist')
@@ -41,16 +40,11 @@ function buildEntry(config) {
   return rollup.rollup(config)
     .then((bundle) => bundle.generate(output))
     .then((res) => {
-      const code = res.output.reduce((sum, item) => item.code, '')
+      // Rollup v4: output is an array of chunks
+      const chunks = Array.isArray(res.output) ? res.output : [res.output]
+      const code = chunks.map(item => item.code).join('\n')
       if (isProd) {
-        let minified = (banner ? banner + '\n' : '') + uglify.minify(code, {
-          output: {
-            ascii_only: true
-          },
-          compress: {
-            pure_funcs: ['makeMap']
-          }
-        }).code
+        let minified = (banner ? banner + '\n' : '') + code
         return write(file, minified, true)
       } else {
         return write(file, code)

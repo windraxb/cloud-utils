@@ -1,7 +1,8 @@
 const path = require('path')
-const buble = require('rollup-plugin-buble')
-const replace = require('rollup-plugin-replace')
-const node = require('rollup-plugin-node-resolve')
+const typescript = require('@rollup/plugin-typescript')
+const replace = require('@rollup/plugin-replace')
+const node = require('@rollup/plugin-node-resolve')
+const terser = require('@rollup/plugin-terser')
 const pack = require('../package')
 const version = process.env.VERSION || pack.version
 
@@ -22,19 +23,19 @@ const resolve = position => {
 
 const builds = {
   commonjs: {
-    entry: resolve('src/main.js'),
+    entry: resolve('src/main.ts'),
     dest: resolve(`dist/${moduleName}.common.js`),
     format: 'cjs',
     banner
   },
   esm: {
-    entry: resolve('src/main.js'),
+    entry: resolve('src/main.ts'),
     dest: resolve(`dist/${moduleName}.esm.js`),
     format: 'es',
     banner
   },
   production: {
-    entry: resolve('src/main.js'),
+    entry: resolve('src/main.ts'),
     dest: resolve(`dist/${moduleName}.min.js`),
     format: 'umd',
     env: 'production',
@@ -42,7 +43,7 @@ const builds = {
     banner
   },
   development: {
-    entry: resolve('src/main.js'),
+    entry: resolve('src/main.ts'),
     dest: resolve(`dist/${moduleName}.js`),
     format: 'umd',
     env: 'development',
@@ -53,13 +54,41 @@ const builds = {
 
 function genConfig(name) {
   const opts = builds[name]
+  const plugins = [
+    node(),
+    typescript({
+      tsconfig: './tsconfig.json',
+      declaration: true,
+      declarationDir: './dist',
+      compilerOptions: {
+        target: 'ES2015',
+        module: 'ESNext'
+      }
+    })
+  ]
+
+  const replaceValues = {
+    '__VERSION__': pack.version
+  }
+
+  if (opts.env) {
+    replaceValues['process.env.NODE_ENV'] = JSON.stringify(opts.env)
+  }
+
+  plugins.push(replace({ values: replaceValues }))
+
+  if (name === 'production') {
+    plugins.push(terser({
+      compress: {
+        pure_funcs: ['makeMap']
+      }
+    }))
+  }
+
   const config = {
     input: opts.entry,
     external: opts.external,
-    plugins: [
-      node(),
-      buble()
-    ].concat(opts.plugins || []),
+    plugins,
     output: {
       file: opts.dest,
       format: opts.format,
@@ -67,15 +96,6 @@ function genConfig(name) {
       name: opts.moduleName
     }
   }
-
-  const replacePlutinOptions = {
-    '__VERSION__': pack.version
-  }
-
-  if (opts.env) {
-    replacePlutinOptions['process.env.NODE_ENV'] = JSON.stringify(opts.env)
-  }
-  config.plugins.push(replacePlutinOptions)
 
   Object.defineProperty(config, '_name', {
     enumerable: false,
@@ -91,6 +111,3 @@ if (process.env.TARGET) {
   exports.getBuild = genConfig
   exports.getAllBuilds = () => Object.keys(builds).map(genConfig)
 }
-
-
-

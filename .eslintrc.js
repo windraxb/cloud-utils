@@ -1,7 +1,8 @@
 module.exports = {
+  parser: '@typescript-eslint/parser',
   parserOptions: {
-    ecmaVersion: 6,
-    sourceType: "module"
+    ecmaVersion: 2017,
+    sourceType: 'module'
   },
   env: {
     browser: true,
@@ -10,6 +11,15 @@ module.exports = {
   },
   extends: [
     'eslint:recommended',
-    'standard'
-  ]
+    'plugin:@typescript-eslint/recommended'
+  ],
+  plugins: [
+    '@typescript-eslint'
+  ],
+  rules: {
+    '@typescript-eslint/no-explicit-any': 'warn',
+    '@typescript-eslint/explicit-module-boundary-types': 'off',
+    'prefer-const': 'warn',
+    'no-useless-escape': 'warn'
+  }
 }

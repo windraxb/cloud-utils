@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "CommonJS",
+    "types": ["mocha"],
+    "declaration": false,
+    "declarationDir": null
+  },
+  "include": ["src/**/*", "test/**/*"]
+}
